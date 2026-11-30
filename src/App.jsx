@@ -285,10 +285,11 @@ function UploadForm({ onUpload, prefill }) {
   const [releaseDate, setReleaseDate] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
   const [description, setDescription] = useState("");
+  const [descFacts, setDescFacts] = useState("");
   const [descBusy, setDescBusy] = useState(false);
   const writeDesc = async () => {
     setError(""); setDescBusy(true);
-    try { setDescription(await aiDescribe({ title, artist, type, genre, producer, year, notes: description })); }
+    try { setDescription(await aiDescribe({ title, artist, type, genre, producer, year, notes: descFacts ? "" : description, facts: descFacts })); }
     catch (e) { setError("AI: " + (e.message.startsWith("Failed to fetch") ? e.message + ". Tell me this exact message and the address you opened the admin from." : e.message)); }
     setDescBusy(false);
   };
@@ -527,7 +528,8 @@ function UploadForm({ onUpload, prefill }) {
       </div>
 
       <div className="mb-4">
-        <label className="text-xs text-zinc-500 mb-1.5 block">Description <span className="text-zinc-600">(optional — type a few notes if you like, then tap AI)</span></label>
+        <label className="text-xs text-zinc-500 mb-1.5 block">Description <span className="text-zinc-600">(paste facts in the box, then tap AI to write it)</span></label>
+        <textarea value={descFacts} onChange={e => setDescFacts(e.target.value)} placeholder="Paste facts here (features, producer, release story, background...). The AI will use them to write the description." rows={4} className="w-full mb-2 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500/50 resize-y" />
         <button type="button" onClick={writeDesc} disabled={descBusy} className="mb-2 px-3 py-1.5 text-xs font-medium text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 rounded-lg disabled:opacity-50">{descBusy ? "Writing…" : "✨ Write description with AI"}</button>
         <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="A short note about the song or video..." rows={2} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500/50 resize-none" />
       </div>
@@ -616,10 +618,11 @@ function EditContentForm({ item, onSave, onCancel }) {
   const [releaseDate, setReleaseDate] = useState(item.release_date ? (d => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16))(new Date(item.release_date)) : "");
   const [year, setYear] = useState(item.year || new Date().getFullYear());
   const [description, setDescription] = useState(item.description || "");
+  const [descFacts, setDescFacts] = useState("");
   const [descBusy, setDescBusy] = useState(false);
   const writeDesc = async () => {
     setError(""); setDescBusy(true);
-    try { setDescription(await aiDescribe({ title, artist, type: item.type, genre, producer, year, notes: description })); }
+    try { setDescription(await aiDescribe({ title, artist, type: item.type, genre, producer, year, notes: descFacts ? "" : description, facts: descFacts })); }
     catch (e) { setError("AI: " + e.message); }
     setDescBusy(false);
   };
@@ -817,6 +820,7 @@ function EditContentForm({ item, onSave, onCancel }) {
 
       <div className="mb-4">
         <label className="text-xs text-zinc-500 mb-1.5 block">Description</label>
+        <textarea value={descFacts} onChange={e => setDescFacts(e.target.value)} placeholder="Paste facts here (features, producer, release story, background...). The AI will use them to write the description." rows={4} className="w-full mb-2 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500/50 resize-y" />
         <button type="button" onClick={writeDesc} disabled={descBusy} className="mb-2 px-3 py-1.5 text-xs font-medium text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 rounded-lg disabled:opacity-50">{descBusy ? "Writing…" : "✨ Write description with AI"}</button>
         <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500/50 resize-none" />
       </div>
