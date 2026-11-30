@@ -610,6 +610,26 @@ function UploadForm({ onUpload, prefill }) {
 }
 
 function EditContentForm({ item, onSave, onCancel }) {
+  const [findBusy, setFindBusy] = useState(false);
+  const [findMsg, setFindMsg] = useState("");
+  const findLinks = async () => {
+    setFindMsg(""); setFindBusy(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const res = await apiFetch("/api/ai/find-links", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess?.session?.access_token || ""}` }, body: JSON.stringify({ title, artist }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Request failed");
+      const got = [];
+      if (d.youtube) { got.push("YouTube"); if (item.type === "Video") { if (!videoUrl.trim()) setVideoUrl(d.youtube); } else if (!youtubeUrl.trim()) setYoutubeUrl(d.youtube); }
+      if (item.type === "Audio") {
+        if (d.spotify) { got.push("Spotify"); if (!spotifyUrl.trim()) setSpotifyUrl(d.spotify); }
+        if (d.audiomack) { got.push("Audiomack"); if (!audiomackUrl.trim()) setAudiomackUrl(d.audiomack); }
+        if (d.fan) { got.push("fan link"); if (!fanUrl.trim()) setFanUrl(d.fan); }
+      }
+      setFindMsg(got.length ? "Found: " + got.join(", ") + ". Open each link to confirm it is the right song." : (d.note || "No matching links found."));
+    } catch (e) { setFindMsg("Could not search: " + e.message); }
+    setFindBusy(false);
+  };
   const [title, setTitle] = useState(item.title || "");
   const [artist, setArtist] = useState(item.artist || "");
   const [genre, setGenre] = useState(item.genre || "");
@@ -831,6 +851,19 @@ function EditContentForm({ item, onSave, onCancel }) {
           <textarea value={lyrics} onChange={e => setLyrics(e.target.value)} rows={5} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500/50 resize-y font-mono" />
         </div>
       )}
+
+      <div className="mb-4">
+        <button type="button" onClick={findLinks} disabled={findBusy || title.trim().length < 2 || artist.trim().length < 2} className="text-xs border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 disabled:opacity-50 rounded-lg px-3 py-2">{findBusy ? "Searching…" : "🔎 Find links with AI (from title + artist)"}</button>
+        {findMsg && <p className="text-xs text-zinc-500 mt-2">{findMsg}</p>}
+        {title.trim().length > 1 && artist.trim().length > 1 && (
+          <div className="flex gap-2 flex-wrap mt-2 items-center">
+            <span className="text-[11px] text-zinc-600">Tap to open a search for this song, then paste the link in the boxes below:</span>
+            <a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(artist + " " + title)} target="_blank" rel="noreferrer" className="text-xs border border-zinc-700 text-zinc-300 rounded-lg px-2.5 py-1">YouTube</a>
+            <a href={"https://open.spotify.com/search/" + encodeURIComponent(artist + " " + title)} target="_blank" rel="noreferrer" className="text-xs border border-zinc-700 text-zinc-300 rounded-lg px-2.5 py-1">Spotify</a>
+            <a href={"https://audiomack.com/search?q=" + encodeURIComponent(artist + " " + title)} target="_blank" rel="noreferrer" className="text-xs border border-zinc-700 text-zinc-300 rounded-lg px-2.5 py-1">Audiomack</a>
+          </div>
+        )}
+      </div>
 
       <div className="mb-4 space-y-3">
           <div>
